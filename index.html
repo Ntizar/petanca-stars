@@ -2,8 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Petanca Stars — prototipo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Petanca Stars · World Tour</title>
 <style>
   :root{
     --fg:var(--foreground,#1d1a15); --mg:var(--muted-foreground,#6b645a);
@@ -87,13 +87,59 @@
   .acciones{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:auto;padding:6px 0}
   .acciones button{background:var(--oro)}
   #jugar{font-size:15px;font-weight:700;padding:8px 18px}
+
+#app{height:100vh;height:100dvh;min-height:0;max-height:none;border:0;box-shadow:none}
+#menu{background:radial-gradient(ellipse at top,#453477,transparent 65%),#15112e;padding: max(18px,env(safe-area-inset-top)) max(14px,calc(50% - 490px)) 0;gap:16px}
+#menu>*{flex-shrink:0}
+.sol{display:none}
+#menu h1{font:bold italic clamp(26px,7vw,46px) system-ui;letter-spacing:-.04em;text-shadow:0 4px #a33664,0 7px #130d2c}
+#paso{text-align:center;color:#ffdd79;font-weight:bold}
+.rejilla{align-items:stretch;gap:14px}
+.tarjeta{border-radius:10px;background:#fff2d6;padding:8px;font:13px system-ui}
+.tarjeta canvas{border-radius:6px}
+.tarjeta.sel{background:#ffdf86;outline-offset:0}
+.acciones{position:sticky;bottom:0;background:#15112ef5;padding:12px 0 max(12px,env(safe-area-inset-bottom));flex-wrap:nowrap}
+.acciones button,select,#hud button{min-height:44px;border-radius:9px;font:bold 13px system-ui}
+.acciones button{flex:1;max-width:260px}
+#atras{background:#ede7ff}
+#options{display:flex;justify-content:center;gap:8px}
+select{max-width:48%;padding:6px;background:#fff2d6;color:#241733}
+#hud{padding:max(8px,env(safe-area-inset-top)) 6px max(8px,env(safe-area-inset-bottom))}
+#hud .fila{justify-content:center;gap:5px}
+#hud .px{border-width:2px;border-radius:8px;font:bold 12px system-ui}
+#hud .abajo{flex-direction:column;align-items:center}
+#hud button{padding:5px 9px}
+#hud #mensaje{background:#211b39ed;color:white;text-align:center;padding:8px}
+#hud #clima{font-size:10px!important;white-space:normal;text-align:center}
+#radar{position:absolute;right:9px;top:calc(95px + env(safe-area-inset-top));width:min(28vw,130px);border-radius:50%;background:#15112ecf;border:2px solid #fff9}
+#hud #vivo{background:#ffdf86}
+@media(max-width:720px){
+#rejilla .tarjeta{flex-direction:column;align-items:stretch}
+#rejilla .tarjeta canvas{width:100%;flex:auto;aspect-ratio:1}
+#rejilla .tarjeta .nombre{font-size:15px}
+.rejilla.bolas .tarjeta canvas{width:68px;flex-basis:68px}
+}
+@media(max-height:500px){
+#hud .abajo{flex-direction:row}
+#radar{width:78px;top:55px}
+#hud #clima{display:none}
+#menu{gap:9px}
+}
+
+#rejilla .stat{grid-template-columns:auto 1fr 20px;gap:3px;font-size:10px;text-transform:none}
+#rejilla .tarjeta canvas{flex:none}
+.tarjeta .desc{text-transform:none;font-size:12px}
+#hud .tu{color:#006174}
+#hud .cpu{color:#a72438}
+#hud #again{background:#ffdf86}
+#menu .tarjeta{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <div id="app">
   <canvas id="lienzo"></canvas>
 
-  <div id="hud" hidden>
+  <div id="hud" hidden><canvas id="radar" width="260" height="260"></canvas>
     <div class="fila">
       <span class="chip px"><canvas class="mini" id="miniTu" width="64" height="64"></canvas><span class="tu">Tú <b id="p-tu">0</b></span></span>
       <span class="chip px" id="ronda">Ronda 1</span>
@@ -102,12 +148,12 @@
     </div>
     <div class="fila abajo">
       <span class="chip px" id="turno">Tu turno</span>
-      <span id="mensaje" class="px">Arrastra hacia un lado para apuntar y suelta.</span>
+      <span id="mensaje" class="px">Tira hacia abajo y suelta · vuelve al inicio para cancelar</span>
       <span class="fila">
         <button id="cancelar" hidden>↩ Apuntar</button>
         <button id="curva" aria-pressed="false" title="Curva lateral de la bola">Efecto: ·</button>
         <button id="aire" aria-pressed="false">Modo: rodado</button>
-        <button id="menuBtn">Menú</button>
+        <button id="again" hidden>Otra partida</button><button id="menuBtn">Menú</button>
       </span>
     </div>
     <div class="fila" style="justify-content:center"><span class="chip px" id="clima" style="font-size:11px"></span></div>
@@ -122,7 +168,8 @@
     <div class="rejilla bolas" id="rejillaBolas" hidden></div>
     <div class="subtitulo" id="subCircuitos" hidden>Elige el circuito</div>
     <div class="rejilla circuitos" id="rejillaCircuitos" hidden></div>
-    <div class="acciones">
+    <div id="options" hidden><select id="target" aria-label="Puntos para ganar"><option value="3">Exprés · 3 puntos</option><option value="7">Clásica · 7</option><option value="13">Liga · 13</option></select><select id="level" aria-label="Nivel rival"><option value="1.6">CPU · Novata</option><option selected value="1">CPU · Normal</option><option value=".32">CPU · Experta</option></select></div>
+<div class="acciones"><button id="quick">Partida rápida</button>
       <button id="atras" hidden>← Atrás</button>
       <button id="seguir" disabled>Elegir bola →</button>
       <button id="jugar" hidden>¡Jugar!</button>
@@ -287,8 +334,53 @@
   // =====================================================================================
   //  Menú de selección
   // =====================================================================================
+
+  // Nuevos arquetipos, con paletas y accesorios propios.
+  ;[
+    ['Vega','Madrid','DJ de madrugada. Curvas de vértigo.',3,'#fd57c6','#51238c',62,68,100],
+    ['Lola','Santander','Patrona de pesca. Clava la distancia.',1,'#eee4c5','#11677d',57,94,58],
+    ['Bako','Dakar','Percusionista. Despeja la pista.',2,'#262036','#f47d21',100,64,43],
+    ['Yuna','Seúl','Patinadora. Domina las bandas.',0,'#83fff2','#612ba0',70,74,89],
+    ['Óxido','Bilbao','Soldador. Especialista en choques.',3,'#ed5a23','#385063',96,75,38],
+    ['Sol','La Habana','Baila salsa hasta al apuntar.',2,'#592039','#e94372',68,82,80],
+    ['Merlín','Toledo','Ilusionista del tiro alto.',1,'#bbadff','#44368d',81,85,54],
+    ['Nébula','Reikiavik','Astrónoma. Calcula cada arco.',0,'#fafafa','#166e75',50,99,62]
+  ].forEach(([nombre,lugar,desc,i,peloColor,ropa,potencia,precision,efecto],j)=>{
+    let p={...PERSONAJES[i],id:'tour'+j,nombre,lugar,desc,peloColor,ropa,ropa2:'#ffdd65',stats:{potencia,precision,efecto},accesorio:j}
+    if(j===2||j===5) Object.assign(p,{piel:'#ac6244',piel2:'#7c4030'})
+    PERSONAJES.push(p)
+  })
+  ;[
+    ['Coral','#ff7865',680,.43,.28,'Frena en seco'],
+    ['Menta','#46ffbc',720,.34,.65,'Bote alto y control'],
+    ['Meteorito','#aa8cff',790,.29,.85,'Choques explosivos'],
+    ['Glaciar','#64dfff',660,.19,.52,'Rodadura larga'],
+    ['Cobre','#ef9d59',770,.4,.32,'Bloqueo pesado'],
+    ['Fantasma','#fffafa',690,.25,.23,'Bote bajo y deslizante']
+  ].forEach(([nombre,color,g,mu,rest,txt],i)=>BOLAS.push({nombre,color,id:'serie'+i,masa:g/1000,mu,rest,desc:g+' g · '+txt+'.'}))
+  ;[
+    ['Santander','El Sardinero','Arena húmeda · viento de costa',0,'#dfc99e',1.31,-1.45,0],
+    ['Madrid','El Retiro','Albero compacto · pista llana',2,'#efaa64',.94,0,0],
+    ['Reikiavik','Bahía helada','Hielo · deslizamiento extremo',0,'#9bdeff',.57,.4,.17],
+    ['Granada','Albaicín','Arcilla roja · caída a la derecha',1,'#d97a55',1.1,0,.68],
+    ['Berlín','Spree','Asfalto · rápido y sin viento',3,'#8686a5',.72,0,0],
+    ['Bilbao','La ría','Grava · viento contra pendiente',2,'#b3ada3',1.24,1.3,-.55]
+  ].forEach(([nombre,lugar,desc,i,arena,muMul,viento,pendiente],j)=>{
+    const base=CIRCUITOS[i]
+    CIRCUITOS.push({...base,id:'pista'+j,nombre,lugar,desc,arena,muMul,viento,pendiente,cielo:CIRCUITOS[(j+2)%4].cielo})
+  })
   var sel = { personaje: null, bola: null, circuito: null, paso: 1 };
-  PERSONAJES.forEach(function (p) { p.canvas = retrato(p); p.sprite = cuerpo(p); });
+  PERSONAJES.forEach(function (p) { p.canvas = retrato(p); p.sprite = cuerpo(p);
+    if(p.accesorio!=null) {
+      let g=p.canvas.getContext('2d'), n=p.accesorio
+      if(n%2===0){
+        px(g,'#211635',16,27,32,4)
+        for(let x of [18,35]) {px(g,'#211635',x,28,11,7);px(g,p.peloColor,x+1,28,7,2)}
+      } else {
+        px(g,p.ropa,14,18,36,5);px(g,p.ropa2,29,17,6,7)
+      }
+      if(n>=4) for(let x of [12,48]) px(g,p.ropa2,x,34,4,8)
+    } });
   BOLAS.forEach(function (b) { b.canvas = bolaPixel(b); });
   // Fondo pixel art de cada circuito: bandas de cielo + siluetas de su ciudad
   function fondoCircuito(circ) {
@@ -368,16 +460,38 @@
   BOLAS.forEach(function (b) { ui.rejillaBolas.appendChild(tarjetaBola(b)); });
   CIRCUITOS.forEach(function (c) { ui.rejillaCircuitos.appendChild(tarjetaCircuito(c)); });
   function irAPaso(n) {
-    sel.paso = n; ui.rejilla.hidden = n !== 1; ui.rejillaBolas.hidden = n !== 2; ui.rejillaCircuitos.hidden = n !== 2; ui.subCircuitos.hidden = n !== 2;
-    ui.atras.hidden = n !== 2; ui.seguir.hidden = n !== 1; ui.jugar.hidden = n !== 2;
-    ui.paso.textContent = n === 1 ? '1 · Elige tu jugador' : '2 · Elige bola y circuito';
-    if (n === 2) { sel.bola = sel.bola || BOLAS[0]; marcar(ui.rejillaBolas, sel.bola.id); sel.circuito = sel.circuito || CIRCUITOS[0]; marcar(ui.rejillaCircuitos, sel.circuito.id); }
-    menu.scrollTop = 0;
+
+    sel.paso=n
+    ui.rejilla.hidden=n!==1
+    ui.rejillaBolas.hidden=n!==2
+    ui.rejillaCircuitos.hidden=n!==3
+    document.querySelector('#options').hidden=n!==3
+    quick.hidden=n!==1
+    ui.atras.hidden=n===1
+    ui.seguir.hidden=n===3
+    ui.jugar.hidden=n!==3
+    ui.paso.textContent=['','01 / 03 · Elige personaje','02 / 03 · Elige bola','03 / 03 · Elige terreno'][n]
+    ui.seguir.textContent=n===1?'Elegir bola →':'Terrenos →'
+    marcar(ui.rejillaBolas,sel.bola.id)
+    marcar(ui.rejillaCircuitos,sel.circuito.id)
+    menu.scrollTop=0
   }
-  ui.seguir.addEventListener('click', function () { if (sel.personaje) irAPaso(2); });
-  ui.atras.addEventListener('click', function () { irAPaso(1); });
-  ui.jugar.addEventListener('click', function () { if (sel.personaje && sel.bola && sel.circuito) iniciarPartida(sel.personaje, sel.bola, sel.circuito); });
-  ui.menuBtn.addEventListener('click', function () { menu.hidden = false; irAPaso(1); });
+  const quick=document.querySelector('#quick')
+  sel.bola=BOLAS[0]
+  sel.circuito=CIRCUITOS[5]
+  ui.rejilla.firstChild.click()
+  irAPaso(1)
+  ui.seguir.onclick=()=>irAPaso(sel.paso+1)
+  ui.atras.onclick=()=>irAPaso(sel.paso-1)
+  ui.jugar.onclick=quick.onclick=()=>{crearAudio();iniciarPartida(sel.personaje,sel.bola,sel.circuito)}
+  ui.menuBtn.onclick=()=>{
+    clearTimeout(juego.timer)
+    juego.fase='menu'
+    cancelar()
+    hud.hidden=true
+    menu.hidden=false
+    irAPaso(1)
+  }
 
   // =====================================================================================
   //  Escena 3D (heredada de la demo v1)
@@ -455,7 +569,7 @@
     v.y -= G * dt;
     var sp = v.length(), k = 0.012 * sp;
     v.x -= v.x * k * dt; v.y -= v.y * k * dt; v.z -= v.z * k * dt;
-    if (o.curva) {                                    // efecto: aceleración lateral proporcional a la velocidad horizontal
+    if (o.curva && Math.hypot(v.x,v.z)>0) {                                    // efecto: aceleración lateral proporcional a la velocidad horizontal
       var h = Math.hypot(v.x, v.z), nx = -v.z / h, nz = v.x / h, a = o.curva * o.fuerzaCurva * Math.min(1, h / 6);
       v.x += nx * a * dt; v.z += nz * a * dt;
     }
@@ -505,7 +619,7 @@
     var a = elevDeg * Math.PI / 180, x = 0, y = r, vx = Math.cos(a) * v, vy = Math.sin(a) * v, t = 0, dt = 1 / 240, mm = mu * circuito.muMul;
     while (t < 6) {
       vy -= G * dt; var sp = Math.hypot(vx, vy), k = 0.012 * sp; vx -= vx * k * dt; vy -= vy * k * dt;
-      if (y > r + 0.002 && circuito.viento) vx += circuito.viento * dt;
+      // El viento es transversal.
       if (y === r && vy === 0 && circuito.pendiente) vx += circuito.pendiente * dt;
       x += vx * dt; y += vy * dt; t += dt;
       if (y < r) { y = r; if (vy < 0) { if (vy < -0.6) { vy = -vy * 0.22; vx *= 0.85; } else vy = 0; } }
@@ -549,19 +663,23 @@
     if (juego.lanzadas[cand] >= POR_EQUIPO) cand = otro(cand);
     return juego.lanzadas[cand] >= POR_EQUIPO ? null : cand;
   }
+  const again=document.querySelector('#again')
+  again.onclick=ui.jugar.onclick
   function actualizarHud() {
+    again.hidden=juego.fase!=='fin'
+    ui.aire.hidden=ui.curva.hidden=!again.hidden
     ui.pTu.textContent = juego.puntos.tu; ui.pCpu.textContent = juego.puntos.cpu; ui.ronda.textContent = 'Ronda ' + juego.ronda;
-    ui.turno.textContent = juego.fase === 'fin' ? 'Partida terminada' : (juego.turno === 'tu' ? jugador.per.nombre + ' · ' + (POR_EQUIPO - juego.lanzadas.tu) + ' bola(s)' : rival.per.nombre + ' (CPU) · ' + (POR_EQUIPO - juego.lanzadas.cpu) + ' bola(s)');
+    ui.turno.textContent = juego.fase === 'fin' ? 'Partida terminada' : (juego.turno === 'tu' ? jugador.per.nombre + ' · ' + (POR_EQUIPO - juego.lanzadas.tu) + ' por tirar' : rival.per.nombre + ' (CPU) · ' + (POR_EQUIPO - juego.lanzadas.cpu) + ' por tirar');
     var p = puntosEnVivo(); ui.vivo.textContent = !p.equipo ? 'Sin punto todavía' : (p.equipo === 'tu' ? 'Punto: tú +' + p.n : 'Punto: CPU +' + p.n);
     var c = circuito, clima = c.nombre + ' · ';
     clima += c.viento ? ('viento ' + Math.abs(c.viento).toFixed(1).replace('.', ',') + ' m/s ' + (c.viento > 0 ? '→' : '←')) : 'sin viento';
     if (c.pendiente) clima += ' · pendiente ' + (c.pendiente < 0 ? '←' : '→');
     if (c.muMul > 1.05) clima += ' · arena blanda'; if (c.muMul < 0.95) clima += ' · arena rápida';
-    ui.clima.textContent = clima;
+    ui.clima.textContent = clima.replace('arena blanda','freno alto').replace('arena rápida','pista rápida')+' · a '+META;
   }
   function lanzarBola(equipo, ang, vel, elevDeg, curva, sinError) {
     var de = equipo === 'tu' ? jugador : rival, ef = efectivas(de);
-    if (!sinError) ang += gauss() * ef.sigma;
+    if (!sinError) ang += gauss() * ef.sigma * (equipo==='tu'?.28:dificultad());
     var b = nuevaBola(equipo, ef), a = elevDeg * Math.PI / 180;
     b.vel.set(Math.sin(ang) * Math.cos(a) * vel, Math.sin(a) * vel, -Math.cos(ang) * Math.cos(a) * vel);
     b.curva = curva; b.fuerzaCurva = ef.fuerzaCurva; b.quieta = false; b.mesh.visible = true;
@@ -582,7 +700,7 @@
     var fin = juego.lanzadas.tu >= POR_EQUIPO && juego.lanzadas.cpu >= POR_EQUIPO;
     if (juego.lanzadas.tu + juego.lanzadas.cpu === 0) {
       juego.fase = 'apuntando'; juego.turno = otro(juego.ultimoLanzador);
-      ui.mensaje.textContent = juego.turno === 'tu' ? 'Arrastra hacia un lado para apuntar y suelta.' : rival.per.nombre + ' juega primero esta ronda.';
+      ui.mensaje.textContent = juego.turno === 'tu' ? 'Tira hacia abajo y suelta · vuelve al inicio para cancelar' : rival.per.nombre + ' juega primero esta ronda.';
       actualizarHud(); if (juego.turno === 'cpu') juego.timer = setTimeout(jugarCpu, 900); return;
     }
     if (fin) {
@@ -594,7 +712,7 @@
       actualizarHud(); return;
     }
     var t = decidirTurno(); juego.fase = 'apuntando'; if (!t) return;
-    juego.turno = t; ui.mensaje.textContent = t === 'tu' ? 'Arrastra hacia un lado para apuntar y suelta.' : 'Turno de ' + rival.per.nombre + '…'; actualizarHud();
+    juego.turno = t; ui.mensaje.textContent = t === 'tu' ? 'Tira hacia abajo y suelta · vuelve al inicio para cancelar' : 'Turno de ' + rival.per.nombre + '…'; actualizarHud();
     if (t === 'cpu') juego.timer = setTimeout(jugarCpu, 900);
   }
   function jugarCpu() {
@@ -604,9 +722,21 @@
       var cerca = bolas.filter(function (b) { return b.viva && b.equipo === 'tu'; }).sort(function (a, b) { return distAlBouchon(a) - distAlBouchon(b); })[0];
       if (cerca && distAlBouchon(cerca) < 0.35 && Math.random() < 0.5) { obj = { x: cerca.pos.x, z: cerca.pos.z }; tir = true; }
     }
-    var d = Math.hypot(obj.x, LINEA - obj.z) * (1 + gauss() * 0.08), ang = Math.atan2(obj.x, LINEA - obj.z);
+    var d = Math.hypot(obj.x, LINEA - obj.z) * (1 + gauss() * 0.08 * dificultad()), ang = Math.atan2(obj.x, LINEA - obj.z);
     var elev = tir ? 24 : (Math.random() < 0.7 ? 8 : 22), cv = Math.random() < 0.3 ? (Math.random() < 0.5 ? -1 : 1) : 0;
     var vel = velocidadPara(d, elev, rival.bola.mu);
+    if(tir) vel*=1.23;
+    if(dificultad()<1){
+      cv=0;
+      // Compensa la deriva con dos simulaciones sin colisiones.
+      for(let i=0;i<2;i++){
+        const a=elev*Math.PI/180, v=Math.min(vel,efectivas(rival).vMax)
+        const probe={...efectivas(rival),viva:true,r:R_BOLA,pos:new THREE.Vector3(0,R_BOLA,LINEA),
+          vel:new THREE.Vector3(Math.sin(ang)*Math.cos(a)*v,Math.sin(a)*v,-Math.cos(ang)*Math.cos(a)*v)}
+        for(let j=0;j<800&&!probe.quieta&&probe.pos.z>obj.z;j++) integrar(probe,DT)
+        ang+=Math.atan2(obj.x-probe.pos.x,Math.max(1,d))
+      }
+    }
     lanzarBola('cpu', ang, Math.min(vel, efectivas(rival).vMax), elev, cv, false);
     return true;
   }
@@ -620,11 +750,12 @@
     luz.color.set(c.luz); luz.intensity = 2.4 * c.ambiente; hemi.intensity = 0.9 * c.ambiente;
   }
   function iniciarPartida(per, bola, circ) {
+    META=Number(document.querySelector('#target').value)
     jugador.per = per; jugador.bola = bola;
     var otros = PERSONAJES.filter(function (p) { return p !== per; }); rival.per = otros[Math.floor(Math.random() * otros.length)];
     rival.bola = BOLAS[Math.floor(Math.random() * BOLAS.length)];
-    matTu.color.set(bola.color); aplicarCircuito(circ);
-    spriteTu.material.map = new THREE.CanvasTexture(per.sprite); spriteTu.material.map.magFilter = THREE.NearestFilter; spriteTu.material.map.colorSpace = THREE.SRGBColorSpace; spriteTu.material.needsUpdate = true;
+    matTu.color.set(bola.color); matCpu.color.set(0xff5353); aplicarCircuito(circ);
+    spriteTu.material.map?.dispose(); spriteCpu.material.map?.dispose(); spriteTu.material.map = new THREE.CanvasTexture(per.sprite); spriteTu.material.map.magFilter = THREE.NearestFilter; spriteTu.material.map.colorSpace = THREE.SRGBColorSpace; spriteTu.material.needsUpdate = true;
     spriteCpu.material.map = new THREE.CanvasTexture(rival.per.sprite); spriteCpu.material.map.magFilter = THREE.NearestFilter; spriteCpu.material.map.colorSpace = THREE.SRGBColorSpace; spriteCpu.material.needsUpdate = true;
     spriteTu.visible = spriteCpu.visible = true;
     ui.miniTu.getContext('2d').drawImage(per.canvas, 0, 0); ui.miniCpu.getContext('2d').drawImage(rival.per.canvas, 0, 0);
@@ -633,38 +764,85 @@
     ui.mensaje.textContent = 'Juegas contra ' + rival.per.nombre + ' en ' + circ.nombre + '.'; nuevaRonda(); juego.turno = 'tu';
   }
 
-  // ---------- Entrada: se apunta arrastrando; la fuerza se fija parando la barra con un toque ----------
-  var drag = null;
-  function mostrarBarra() { tiro = 'potencia'; tBarra = 0; barraEl.hidden = false; ui.cancelar.hidden = false; flecha.visible = true; ui.mensaje.textContent = 'Fuerza: toca la pantalla cuando la barra esté alta.'; }
-  function cancelarBarra() { tiro = 'apuntar'; barraEl.hidden = true; ui.cancelar.hidden = true; flecha.visible = false; ui.mensaje.textContent = 'Arrastra hacia un lado para apuntar y suelta.'; }
-  function disparar() {
-    var f = potenciaBarra; tiro = 'apuntar'; barraEl.hidden = true; ui.cancelar.hidden = true; flecha.visible = false;
-    var ef = efectivas(jugador); lanzarBola('tu', anguloTiro, V_MIN + f * (ef.vMax - V_MIN), porAire ? 28 : 8, curvaSel, false);
-    juego.ultimaPotencia = f;
+
+  function dificultad(){return Number(document.querySelector('#level').value)}
+  const radar=document.querySelector('#radar').getContext('2d')
+  const guide=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:0xffffff,dashSize:.14,gapSize:.09,depthTest:false}))
+  guide.visible=false
+  guide.renderOrder=10
+  scene.add(guide)
+  let drag=null, forecast=null
+  function dibujarRadar(){
+    radar.clearRect(0,0,260,260)
+    function disco(x,y,r,c,fill){
+      radar.beginPath()
+      radar.arc(x,y,r,0,Math.PI*2)
+      radar.strokeStyle=c
+      radar.lineWidth=3
+      if(fill){radar.fillStyle=c;radar.fill()}
+      else radar.stroke()
+    }
+    for(let r of [50,100]) disco(130,130,r,'#ffffff50')
+    function marca(pos,color,solid){
+      const x=pos.x-bouchon.pos.x,z=pos.z-bouchon.pos.z
+      const scale=100/Math.max(1,Math.hypot(x,z)/1.16)
+      disco(130+x*scale,130+z*scale,9,color,solid)
+    }
+    for(let b of bolas) if(b.viva) marca(b.pos,b.equipo==='tu'?'#54eeff':'#ff7979',true)
+    disco(130,130,6,'#ffd146',true)
+    if(forecast) marca(forecast.pos,'white',false)
+    radar.font='bold 21px system-ui'
+    radar.textAlign='center'
+    radar.fillStyle='white'
+    radar.fillText('1 m',130,24)
   }
-  canvas.addEventListener('pointerdown', function (e) {
-    crearAudio();
-    if (juego.fase !== 'apuntando' || juego.turno !== 'tu') return;
-    e.preventDefault();
-    if (tiro === 'potencia') { disparar(); drag = null; return; }
-    var rc = canvas.getBoundingClientRect(); drag = { x0: e.clientX - rc.left, y0: e.clientY - rc.top, w: rc.width };
-    try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
-  });
-  canvas.addEventListener('pointermove', function (e) {
-    if (!drag) return;
-    var rc = canvas.getBoundingClientRect(), dx = e.clientX - rc.left - drag.x0;
-    anguloTiro = Math.max(-0.6, Math.min(0.6, -dx / drag.w * 1.6));
-    flecha.visible = true; flecha.position.set(0, 0.03, LINEA);
-    flecha.setDirection(new THREE.Vector3(Math.sin(anguloTiro), 0, -Math.cos(anguloTiro))); flecha.setLength(2, 0.3, 0.18);
-    ui.mensaje.textContent = 'Ángulo ' + Math.round(anguloTiro * 57.3) + '° · suelta para pasar a la fuerza';
-  });
-  window.addEventListener('pointerup', function () {
-    if (!drag) return;
-    drag = null;
-    if (juego.fase === 'apuntando' && juego.turno === 'tu' && tiro === 'apuntar') mostrarBarra();
-  });
-  window.addEventListener('pointercancel', function () { drag = null; });
-  ui.cancelar.addEventListener('click', cancelarBarra);
+  function cancelar(){
+    drag=null
+    guide.visible=false
+    forecast=null
+    if(juego.fase==='apuntando' && juego.turno==='tu') ui.mensaje.textContent='Tira hacia abajo y suelta · vuelve al inicio para cancelar'
+  }
+  function ajustar(e){
+    const dx=e.clientX-drag.x, dy=e.clientY-drag.y
+    guide.visible=dy>14
+    if(!guide.visible){forecast=null;ui.mensaje.textContent='Suelta para cancelar';return}
+    const ef=efectivas(jugador)
+    anguloTiro=Math.max(-.65,Math.min(.65,-dx/Math.min(460,canvas.clientWidth)*.96))
+    potenciaBarra=Math.min(1,(dy-14)/drag.range)
+    const v=drag.v=V_MIN+potenciaBarra*(ef.vMax-V_MIN)
+    const a=(porAire?28:8)*Math.PI/180
+    forecast={...ef,r:R_BOLA,viva:true,quieta:false,curva:curvaSel,pos:new THREE.Vector3(0,R_BOLA,LINEA),
+      vel:new THREE.Vector3(Math.sin(anguloTiro)*Math.cos(a)*v,Math.sin(a)*v,-Math.cos(anguloTiro)*Math.cos(a)*v)}
+    const puntos=[forecast.pos.clone()]
+    for(let i=0;i<960&&!forecast.quieta;i++){
+      integrar(forecast,DT)
+      if(i%5===0||forecast.quieta)puntos.push(forecast.pos.clone())
+    }
+    guide.geometry.dispose()
+    guide.geometry=new THREE.BufferGeometry().setFromPoints(puntos)
+    guide.computeLineDistances()
+    guide.material.color.set(forecast.viva?0xffffff:0xff4959)
+    ui.mensaje.textContent=Math.round(potenciaBarra*100)+'% · '+(forecast.viva?'Sin choques a '+distAlBouchon(forecast).toFixed(2)+' m del boliche':'Fuera de pista')
+    dibujarRadar()
+  }
+  canvas.onpointerdown=e=>{
+    if(drag||!e.isPrimary||juego.turno!=='tu'||juego.fase!=='apuntando')return
+    crearAudio()
+    canvas.setPointerCapture(e.pointerId)
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,range:Math.max(70,Math.min(225,canvas.clientHeight*.31,canvas.clientHeight-e.clientY-24))}
+  }
+  canvas.onpointermove=e=>{if(drag?.id===e.pointerId)ajustar(e)}
+  canvas.onpointerup=e=>{
+    if(drag?.id!==e.pointerId)return
+    ajustar(e)
+    if(guide.visible){
+      juego.ultimaPotencia=potenciaBarra
+      lanzarBola('tu',anguloTiro,drag.v,porAire?28:8,curvaSel,false)
+    }
+    cancelar()
+  }
+  canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)cancelar()}
+  window.addEventListener('blur',cancelar)
   var CURVAS = [['·', 0], ['←', -1], ['→', 1]];
   ui.curva.addEventListener('click', function () { var i = (CURVAS.findIndex(function (c) { return c[1] === curvaSel; }) + 1) % 3; curvaSel = CURVAS[i][1]; ui.curva.textContent = 'Efecto: ' + CURVAS[i][0]; ui.curva.setAttribute('aria-pressed', String(curvaSel !== 0)); });
   ui.aire.addEventListener('click', function () { porAire = !porAire; ui.aire.setAttribute('aria-pressed', String(porAire)); ui.aire.textContent = porAire ? 'Modo: por el aire' : 'Modo: rodado'; });
@@ -674,17 +852,17 @@
   function redimensionar() {
     var w = app.clientWidth, h = app.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
     // En vertical la cámara se eleva para que los jugadores queden por encima del HUD inferior
-    if (w / h < 0.8) { camera.position.set(0, 2.6, 12.6); camera.lookAt(0, 0.05, 1.2); } else { camera.position.set(0, 2.7, 11.4); camera.lookAt(0, 0.05, 1.2); }
+    if (w / h < 0.8) { camera.position.set(0, 4.5, 11.6); camera.lookAt(0, 0.05, 1.2); } else { camera.position.set(0, 2.7, 11.4); camera.lookAt(0, 0.05, 1.2); }
   }
   new ResizeObserver(redimensionar).observe(app); redimensionar();
   var ultimo = performance.now(), acc = 0, fpsN = 0, fpsT = 0, fps = 0, frames = 0, errores = [];
   window.addEventListener('error', function (e) { errores.push(String(e.message)); });
   function animar(t) {
     requestAnimationFrame(animar);
-    var dt = Math.min(0.05, (t - ultimo) / 1000); ultimo = t; acc += dt;
+    var dt = Math.min(0.05, (t - ultimo) / 1000); ultimo = t; if(!menu.hidden){window.__listo=true;return} acc += dt;
     while (acc >= DT) { paso(DT); acc -= DT; }
-    if (tiro === 'potencia') { tBarra += dt; potenciaBarra = (1 - Math.cos(tBarra * 2 * Math.PI / 1.3)) / 2; barraInd.style.left = 'calc(' + (potenciaBarra * 100).toFixed(1) + '% - 6px)'; }
     sincronizar(); if (juego.fase === 'volando' && todoParado()) trasParar();
+    if(frames%3===0)dibujarRadar()
     renderer.render(scene, camera);
     frames++; fpsN++; fpsT += dt; if (fpsT >= 1) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
     if (!window.__listo) window.__listo = true;
